@@ -48,8 +48,9 @@ def feed_smoke(client, check) -> None:
         check(f"{method} {path} с неверным токеном -> 401", code == 401, code)
     r = client.get(f"{d6.API}/schedule/feed/{'x' * 43}.ics")
     check("GET /schedule/feed/<выдуманный>.ics -> 404", r.status_code == 404, r.status_code)
-    code = client.get(f"{d6.API}/schedule").status_code
-    check("GET /schedule без токена -> 401/403 (старый маршрут не открылся)", code in (401, 403), code)
+    for path in ("/schedule/week", "/schedule/upcoming"):  # old schedule routes stay closed
+        code = client.get(d6.API + path).status_code
+        check(f"GET {path} без токена -> 401/403 (старый маршрут не открылся)", code in (401, 403), code)
 
 
 d6.night6_smoke = feed_smoke
