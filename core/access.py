@@ -36,7 +36,6 @@ PUBLIC_ROUTES = {
     ("POST", "/auth/logout"),
     ("POST", "/student/auth/login"),
     ("POST", "/auth/handoff/redeem"),  # night 5: one-time code -> staff tokens (limited per IP)
-    ("GET", "/schedule/feed/{token}.ics"),  # migration 017: ICS feed, secret token in the path (limited per IP)
     # FastAPI documentation
     ("GET", "/openapi.json"),
     ("GET", "/docs"),

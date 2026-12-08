@@ -145,18 +145,6 @@ try:
 except Exception:  # pragma: no cover
     logging.getLogger("itdeti").exception("Finance v2 module failed to load; the rest of the API is unaffected")
 
-# Calendar subscription feed (migration 017): GET /schedule/feed/{token}.ics + admin link management. Isolated the
-# same way. The feed token is a secret in the URL: it is removed from the uvicorn log lines (core/calendar_feed.py).
-try:
-    import models.calendar_feed  # noqa: F401
-    from core.calendar_feed import install_log_redaction
-    from routers import calendar_feed as calendar_feed_router
-
-    install_log_redaction()
-    app.include_router(calendar_feed_router.router)
-except Exception:  # pragma: no cover
-    logging.getLogger("itdeti").exception("Calendar feed module failed to load; the rest of the API is unaffected")
-
 
 @app.get("/health")
 async def health():
