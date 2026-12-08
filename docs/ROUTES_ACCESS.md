@@ -1,12 +1,12 @@
 # Маршруты API и классы доступа
 
-Состояние после ночи 6 (ветка `lms-mvp`). Ночь 6: добавлены маршруты новой страницы «Финансы» (`routers/finance_v2.py`, только admin, преподаватель и методист → 403): сводка за период `GET /finance/period`, история за период `GET /finance/period/operations`, прогноз `GET /finance/forecast`, накопления `/finance/savings*`; старые `/finance/*` и их ответы не менялись. Ночь 5: добавлены `POST /auth/handoff` (сотрудник), `POST /auth/handoff/redeem` (public, одноразовый код), `GET /teacher/learning/students[/{student_id}]` (admin, teacher — свои), `GET`/`PUT /staff/{user_id}/students` (admin); `/auth/me` дополнительно отдаёт `roles`, `GET /students*` (admin) — `teacher_id`. Ночь 4: добавлен `GET /audit` (журнал действий, только admin); `POST /auth/login` остаётся `public`, но ограничен по частоте и блокируется после неверных паролей (`core/login_guard.py`: 429 с `Retry-After`). В ночь 3 маршруты не добавлялись, изменилась только документация FastAPI: `/docs`, `/redoc`, `/openapi.json` есть только при `ENABLE_DOCS=true`, иначе 404. Таблица сгенерирована: `python scripts/routes_inventory.py --before <снимок до ночи 2>`; колонка «Before night 2» — защита на начало ночи 2, «Access» — класс доступа сейчас.
+Состояние после ночи 6 (ветка `lms-mvp`) и миграции 017. Лента календаря (017): `GET /schedule/feed/{token}.ics` (public, секретный токен подписки в пути; неверный, отозванный или чужой токен — 404), управление ссылкой `GET`/`POST`/`DELETE /schedule/feed` (только admin). Ночь 6: добавлены маршруты новой страницы «Финансы» (`routers/finance_v2.py`, только admin, преподаватель и методист → 403): сводка за период `GET /finance/period`, история за период `GET /finance/period/operations`, прогноз `GET /finance/forecast`, накопления `/finance/savings*`; старые `/finance/*` и их ответы не менялись. Ночь 5: добавлены `POST /auth/handoff` (сотрудник), `POST /auth/handoff/redeem` (public, одноразовый код), `GET /teacher/learning/students[/{student_id}]` (admin, teacher — свои), `GET`/`PUT /staff/{user_id}/students` (admin); `/auth/me` дополнительно отдаёт `roles`, `GET /students*` (admin) — `teacher_id`. Ночь 4: добавлен `GET /audit` (журнал действий, только admin); `POST /auth/login` остаётся `public`, но ограничен по частоте и блокируется после неверных паролей (`core/login_guard.py`: 429 с `Retry-After`). В ночь 3 маршруты не добавлялись, изменилась только документация FastAPI: `/docs`, `/redoc`, `/openapi.json` есть только при `ENABLE_DOCS=true`, иначе 404. Таблица сгенерирована: `python scripts/routes_inventory.py --before <снимок до ночи 2>`; колонка «Before night 2» — защита на начало ночи 2, «Access» — класс доступа сейчас.
 
 ## Классы доступа (`core/access.py`)
 
 | Класс | Кто проходит | Как задан |
 |---|---|---|
-| `public` | все, без входа | явный список `PUBLIC_ROUTES` (`/health`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/student/auth/login`, `/auth/handoff/redeem`, документация FastAPI — только при `ENABLE_DOCS=true`) |
+| `public` | все, без входа | явный список `PUBLIC_ROUTES` (`/health`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/student/auth/login`, `/auth/handoff/redeem`, `/schedule/feed/{token}.ics`, документация FastAPI — только при `ENABLE_DOCS=true`) |
 | `student` | только токен ученического сайта | зависимость `get_current_student` |
 | `admin` | только роль `admin` | `require_admin` (у старых роутеров — на уровне роутера) |
 | `roles: admin, teacher, methodist` | любой сотрудник | `require_staff` |
@@ -22,12 +22,16 @@
 
 ## Все маршруты
 
-Всего: 157 строк (метод + путь), из них новых: 31 (в ночь 4 добавлен `GET /audit`, в ночь 5 — шесть маршрутов, отмечены «night 5», в ночь 6 — двенадцать маршрутов финансов, отмечены «night 6»).
+Всего: 161 строка (метод + путь), из них новых: 35 (в ночь 4 добавлен `GET /audit`, в ночь 5 — шесть маршрутов, отмечены «night 5», в ночь 6 — двенадцать маршрутов финансов, отмечены «night 6», затем четыре маршрута ленты календаря, отмечены «017»).
 
 | Router | Method | Path | Before night 2 | Access |
 |---|---|---|---|---|
 | audit | GET | `/audit` | — (new) | admin |
 | auth | POST | `/auth/login` | NONE | public |
+| calendar_feed | GET | `/schedule/feed/{token}.ics` | — (new, 017) | public (секретный токен в пути, лимит 30 в минуту на IP) |
+| calendar_feed | GET | `/schedule/feed` | — (new, 017) | admin |
+| calendar_feed | POST | `/schedule/feed` | — (new, 017) | admin |
+| calendar_feed | DELETE | `/schedule/feed` | — (new, 017) | admin |
 | auth | POST | `/auth/handoff` | — (new, night 5) | roles: admin, teacher, methodist (target `student:<id>` — только свой ученик, иначе 404) |
 | auth | POST | `/auth/handoff/redeem` | — (new, night 5) | public (одноразовый код, лимит 10 в минуту на IP) |
 | auth | POST | `/auth/logout` | NONE | public |
